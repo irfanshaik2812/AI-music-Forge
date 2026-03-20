@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>MINDORA | AI Music Forge</title>
+        <style>
+                :root {
+                        --accent: #00f2ff;
+                        --accent-low: rgba(0, 242, 255, 0.2);
+                        --bg: #050505;
+                        --glass: rgba(255, 255, 255, 0.05);
+                        --border: rgba(255, 255, 255, 0.1);
+                }
+
+                body {
+                        margin: 0;
+                        font-family: 'Inter', sans-serif;
+                        background: var(--bg);
+                        background-image: radial-gradient(circle at 50% -20%, #1a1a2e, transparent),
+                                                            radial-gradient(circle at 0% 100%, #0d0d1a, transparent);
+                        color: white;
+                        min-height: 100vh;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        overflow: hidden;
+                }
+
+                .container {
+                        width: 90%;
+                        max-width: 850px;
+                        background: var(--glass);
+                        backdrop-filter: blur(25px);
+                        -webkit-backdrop-filter: blur(25px);
+                        border: 1px solid var(--border);
+                        border-radius: 24px;
+                        padding: 40px;
+                        box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+                }
+
+                .view { animation: fadeInSlide 0.6s ease-out forwards; }
+                .hidden { display: none; }
+
+                @keyframes fadeInSlide {
+                        from { opacity: 0; transform: translateY(15px); }
+                        to { opacity: 1; transform: translateY(0); }
+                }
+
+                h1 { text-align: center; letter-spacing: -1px; background: linear-gradient(to right, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-top: 0; }
+
+                .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+                .input-group label { font-size: 0.7rem; color: #888; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 8px; }
+
+                select, textarea {
+                        width: 100%;
+                        padding: 14px;
+                        background: rgba(0,0,0,0.4);
+                        border: 1px solid var(--border);
+                        border-radius: 12px;
+                        color: #ddd;
+                        font-size: 0.9rem;
+                        transition: 0.3s;
+                }
+
+                textarea:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 15px var(--accent-low); }
+
+                .btn-main {
+                        width: 100%;
+                        padding: 16px;
+                        background: var(--accent);
+                        border: none;
+                        border-radius: 12px;
+                        color: #000;
+                        font-weight: 700;
+                        cursor: pointer;
+                        transition: 0.3s;
+                        text-transform: uppercase;
+                }
+
+                .btn-main:disabled { background: #333; color: #666; cursor: not-allowed; }
+                .btn-main:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 20px var(--accent-low); }
+
+                .btn-secondary { background: rgba(255,255,255,0.05); color: white; border: 1px solid var(--border); padding: 12px; border-radius: 12px; cursor: pointer; transition: 0.3s; width: 100%; text-transform: uppercase; font-size: 0.8rem;}
+                .btn-secondary:hover { background: rgba(255,255,255,0.15); }
+
+                /* Player & Download Section */
+                .player-card { background: rgba(0,0,0,0.3); border-radius: 16px; padding: 25px; text-align: center; border: 1px solid var(--border); }
+                .bpm-tag { display: inline-block; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 20px; color: var(--accent); font-size: 0.8rem; margin-bottom: 10px; }
+                audio { width: 100%; margin: 20px 0; filter: hue-rotate(180deg) brightness(1.5); }
+
+                .action-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; margin-top: 15px; }
+
+                #toast {
+                        position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+                        background: var(--accent); color: black; padding: 12px 25px;
+                        border-radius: 50px; font-weight: bold; opacity: 0; transition: 0.4s; z-index: 1000;
+                }
+        </style>
+</head>
+<body>
+
+<div id="toast">ACTION SUCCESSFUL</div>
+
+<div class="container">
+        <div id="view1" class="view">
+                <h1>AI MUSIC FORGE</h1>
+                <div class="grid-3">
+                        <div class="input-group">
+                                <label>Genre</label>
+                                <select id="genre">
+                                        <option value="cinematic">Cinematic</option>
+                                        <option value="lofi">Lofi</option>
+                                        <option value="cyberpunk">Cyberpunk</option>
+                                        <option value="ambient">Ambient</option>
+                                </select>
+                        </div>
+                        <div class="input-group">
+                                <label>Mood</label>
+                                <select id="mood">
+                                        <option value="heroic">Heroic</option>
+                                        <option value="calm">Calm</option>
+                                        <option value="dark">Dark</option>
+                                </select>
+                        </div>
+                        <div class="input-group">
+                                <label>Tempo</label>
+                                <select id="tempo">
+                                        <option value="SLOW-60">60 BPM</option>
+                                        <option value="MODERATE-90">90 BPM</option>
+                                        <option value="FAST-120">120 BPM</option>
+                                        <option value="EXTREME-150">150 BPM</option>
+                                </select>
+                        </div>
+                </div>
+                <button class="btn-main" onclick="generateArchitecture()">Synthesize Prompt</button>
+        </div>
+
+        <div id="view2" class="view hidden">
+                <h1>PROMPT ARCHITECTURE</h1>
+                <textarea id="outputPrompt" rows="10" readonly></textarea>
+                <div class="action-row">
+                        <button class="btn-main" onclick="copyPrompt()">📋 Copy Prompt</button>
+                        <button class="btn-secondary" onclick="switchView('view2', 'view3')">Render Audio</button>
+                </div>
+        </div>
+
+        <div id="view3" class="view hidden">
+                <h1>AUDIO RENDERING</h1>
+                <textarea id="pasteArea" rows="8" placeholder="Paste your prompt here..." oninput="checkPaste()"></textarea>
+                <button id="renderBtn" class="btn-main" disabled onclick="startRendering()" style="margin-top:20px;">Initialize Render</button>
+
+                <div id="renderStatus" class="hidden" style="text-align:center; margin-top:20px;">
+                        <p id="statusText">Connecting to neural core...</p>
+                </div>
+
+                <div id="playerUI" class="player-card hidden">
+                        <div class="bpm-tag" id="finalBpm"></div>
+                        <h3 id="songTitle" style="margin: 10px 0;"></h3>
+                        <audio id="mainAudio" controls></audio>
+
+                        <div class="action-row">
+                                <button class="btn-main" onclick="downloadMusic()">📥 Download Track</button>
+                                <button class="btn-secondary" onclick="location.reload()">Generate another</button>
+                        </div>
+                </div>
+        </div>
+</div>
+
+<script>
+        const library = {
+                cinematic: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+                lofi: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3",
+                cyberpunk: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3",
+                ambient: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3"
+        };
+
+        function generateArchitecture() {
+                const genre = document.getElementById('genre').value;
+                const mood = document.getElementById('mood').value;
+                const tempo = document.getElementById('tempo').value;
+
+                let prompt = `GENRE: ${genre.toUpperCase()} | MOOD: ${mood.toUpperCase()} | BPM: ${tempo}. `;
+                let body = `Requesting high-fidelity audio synthesis with a specific focus on the ${genre} tonal range. The mood must be consistently ${mood} across all frequency bands. We are targeting a 1000-character descriptive depth to ensure the AI music model captures every nuance of the arrangement. Lock the rhythmic pulse to ${tempo} BPM. Ensure the sub-bass layers provide a warm foundation while the high-end transients remain sharp and professional. This prompt serves as the master blueprint for a ${genre} track that balances complexity with melodic clarity. Every millisecond of the generated audio must align with the parameters defined in this neural prompt. `;
+
+                while(prompt.length < 1050) { prompt += body; }
+                document.getElementById('outputPrompt').value = prompt;
+                switchView('view1', 'view2');
+        }
+
+        function copyPrompt() {
+                const text = document.getElementById("outputPrompt");
+                text.select();
+                navigator.clipboard.writeText(text.value);
+                showToast("PROMPT COPIED");
+        }
+
+        function checkPaste() {
+                const val = document.getElementById('pasteArea').value.trim();
+                document.getElementById('renderBtn').disabled = val.length < 100;
+        }
+
+        function startRendering() {
+                document.getElementById('renderBtn').classList.add('hidden');
+                document.getElementById('renderStatus').classList.remove('hidden');
+
+                const steps = ["Decrypting Prompt...", "Banger Audio Incoming...", "Mastering Output..."];
+                let i = 0;
+                const interval = setInterval(() => {
+                        document.getElementById('statusText').innerText = steps[i];
+                        i++;
+                        if(i >= steps.length) {
+                                clearInterval(interval);
+                                finalize();
+                        }
+                }, 800);
+        }
+
+        function finalize() {
+                document.getElementById('renderStatus').classList.add('hidden');
+                document.getElementById('playerUI').classList.remove('hidden');
+
+                const genre = document.getElementById('genre').value;
+                const tempo = document.getElementById('tempo').value;
+                const audio = document.getElementById('mainAudio');
+
+                audio.src = library[genre] || library.ambient;
+                document.getElementById('songTitle').innerText = `${genre.toUpperCase()} GENERATION`;
+                document.getElementById('finalBpm').innerText = `${tempo} BPM`;
+                audio.play();
+        }
+
+        function downloadMusic() {
+                const audioSrc = document.getElementById('mainAudio').src;
+                const genre = document.getElementById('genre').value;
+
+                // Creating a temporary link to trigger download
+                const link = document.createElement('a');
+                link.href = audioSrc;
+                link.download = `MINDORA_${genre.toUpperCase()}_MIX.mp3`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                showToast("DOWNLOAD STARTED");
+        }
+
+        function showToast(msg) {
+                const toast = document.getElementById('toast');
+                toast.innerText = msg;
+                toast.style.opacity = '1';
+                setTimeout(() => toast.style.opacity = '0', 2000);
+        }
+
+        function switchView(h, s) {
+                document.getElementById(h).classList.add('hidden');
+                document.getElementById(s).classList.remove('hidden');
+        }
+</script>
+
+</body>
+</html>
